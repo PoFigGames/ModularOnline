@@ -1523,7 +1523,7 @@ FModularOnlineResult UModularMatchSubsystem::RefuseWhileTravelling() const
 	UE_LOG(LogModularOnline, Warning, TEXT("A match is already waiting to travel to '%s'; the new request was refused."), *PendingTravelURL);
 
 	auto Refusal = FModularOnlineResult::FromOnlineError(UE::Online::Errors::AlreadyPending());
-	Refusal.ErrorText = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("MatchAlreadyTravelling"));
+	Refusal.ErrorText = MODULARONLINELOCTABLE("MatchAlreadyTravelling");
 
 	return Refusal;
 }
@@ -1541,8 +1541,8 @@ FModularOnlineResult UModularMatchSubsystem::BuildContextOrRefusal(const int32 L
 		auto Refusal = FModularOnlineResult::FromOnlineError(UE::Online::Errors::NotLoggedIn());
 
 		Refusal.ErrorText = bIsDedicatedServer
-			? FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("ServerNotSignedIn"))
-			: FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("PlayerNotSignedIn"));
+			? MODULARONLINELOCTABLE("ServerNotSignedIn")
+			: MODULARONLINELOCTABLE("PlayerNotSignedIn");
 
 		return Refusal;
 	}

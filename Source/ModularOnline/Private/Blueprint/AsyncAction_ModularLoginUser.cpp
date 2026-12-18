@@ -49,7 +49,7 @@ void UAsyncAction_ModularLoginUser::Activate()
 		Result.bWasSuccessful = false;
 		Result.Category = EModularOnlineErrorCategory::InvalidState;
 		Result.ErrorId = TEXT("login_request_refused");
-		Result.ErrorText = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("LoginRequestRefused"));
+		Result.ErrorText = MODULARONLINELOCTABLE("LoginRequestRefused");
 
 		FinishWithResult(Result);
 	}

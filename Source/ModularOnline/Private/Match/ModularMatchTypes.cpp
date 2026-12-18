@@ -80,14 +80,14 @@ bool FModularMatchSettings::Validate(FText& OutError) const
 {
 	if (GetMapName().IsEmpty())
 	{
-		OutError = FText::Format(FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("MatchHasNoMap")), FText::FromString(MapId.ToString()));
+		OutError = FText::Format(MODULARONLINELOCTABLE("MatchHasNoMap"), FText::FromString(MapId.ToString()));
 
 		return false;
 	}
 
 	if (MaxPlayers < 1)
 	{
-		OutError = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("MatchHasNoRoom"));
+		OutError = MODULARONLINELOCTABLE("MatchHasNoRoom");
 
 		return false;
 	}
@@ -95,7 +95,7 @@ bool FModularMatchSettings::Validate(FText& OutError) const
 #if !WITH_SERVER_CODE
 	// A client build carries no server code at all, so there is nothing in it to host with. Games that
 	// need a client to host something - a tutorial, a practice range - ship those as server capable.
-	OutError = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("ClientCannotHost"));
+	OutError = MODULARONLINELOCTABLE("ClientCannotHost");
 
 	return false;
 #else

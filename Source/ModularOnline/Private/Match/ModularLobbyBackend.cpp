@@ -243,7 +243,7 @@ namespace PoFigGames::Online
 			UE_LOG(LogModularOnline, Error, TEXT("No lobby schema is configured; set LobbySchemaId in [ModularOnline.Matches] to the schema the project declares."));
 
 			auto Refusal = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidParams());
-			Refusal.ErrorText = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("NoMatchSchema"));
+			Refusal.ErrorText = MODULARONLINELOCTABLE("NoMatchSchema");
 
 			OnComplete.ExecuteIfBound(Refusal);
 

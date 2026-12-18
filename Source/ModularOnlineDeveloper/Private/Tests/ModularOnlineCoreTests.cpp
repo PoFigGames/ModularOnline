@@ -784,7 +784,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModularOnlineStringTableTest, "ModularOnline.C
 
 bool FModularOnlineStringTableTest::RunTest(const FString& /*Parameters*/)
 {
-	// Asked the way the plugin asks, before anything has loaded the asset: by its id, which loads it on first use.
+	// Asked the way the plugin asks, by its id, while a package is streaming: that is when the engine's default policy
+	// answers with a placeholder. Proves it only where no earlier test has loaded the table, as when this one runs alone.
+	LoadPackageAsync(TEXT("/ModularOnline/StringTables/ModularOnline"));
+
 	const auto Refusal = FModularOnlineResult::NotSupported(ModularOnlineTags::Feature_Lobbies);
 	TestEqual(TEXT("A plugin sentence is read from the asset"), Refusal.ErrorText.ToString(),
 		FString::Printf(TEXT("%s is not available on this platform."), *ModularOnlineTags::Feature_Lobbies.GetTag().ToString()));

@@ -228,10 +228,10 @@ from the cache.
 ## Localisation
 
 Every sentence the plugin shows a player comes from one string table asset,
-`/ModularOnline/StringTables/ModularOnline`, edited in the editor's String Table editor. Call sites read it by
-its id with `FText::FromStringTable`; none of them carries text of its own. The engine loads the table the
-first time a sentence is asked for, and because only code refers to it, the plugin's `Config/Game.ini` adds
-its folder to the directories the cooker always cooks.
+`/ModularOnline/StringTables/ModularOnline`, edited in the editor's String Table editor. Call sites read it with
+`MODULARONLINELOCTABLE`; none of them carries text of its own. The first sentence asked for loads the table,
+blocking until it is in memory, so a message never reaches the screen before its text. Because only code
+refers to the table, the plugin's `Config/Game.ini` adds its folder to the directories the cooker always cooks.
 
 English and Russian ship with the plugin in `Content/Localization/ModularOnline` and load on their own:
 the plugin declares a localisation target, so the engine finds the translations and packaging stages

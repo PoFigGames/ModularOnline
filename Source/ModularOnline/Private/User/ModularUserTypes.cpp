@@ -132,30 +132,30 @@ namespace PoFigGames::Online
 			return FText { };
 
 		case EModularOnlinePrivilegeResult::NotLoggedIn:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.NotLoggedIn"));
+			return MODULARONLINELOCTABLE("Privilege.NotLoggedIn");
 
 		case EModularOnlinePrivilegeResult::LicenseInvalid:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.LicenseInvalid"));
+			return MODULARONLINELOCTABLE("Privilege.LicenseInvalid");
 
 		case EModularOnlinePrivilegeResult::VersionOutdated:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.VersionOutdated"));
+			return MODULARONLINELOCTABLE("Privilege.VersionOutdated");
 
 		case EModularOnlinePrivilegeResult::NetworkUnavailable:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.NetworkUnavailable"));
+			return MODULARONLINELOCTABLE("Privilege.NetworkUnavailable");
 
 		case EModularOnlinePrivilegeResult::AgeRestricted:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.AgeRestricted"));
+			return MODULARONLINELOCTABLE("Privilege.AgeRestricted");
 
 		case EModularOnlinePrivilegeResult::AccountTypeRestricted:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.AccountTypeRestricted"));
+			return MODULARONLINELOCTABLE("Privilege.AccountTypeRestricted");
 
 		case EModularOnlinePrivilegeResult::AccountUseRestricted:
-			return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.AccountUseRestricted"));
+			return MODULARONLINELOCTABLE("Privilege.AccountUseRestricted");
 
 		case EModularOnlinePrivilegeResult::PlatformFailure:
 			break;
 		}
 
-		return FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("Privilege.PlatformFailure"));
+		return MODULARONLINELOCTABLE("Privilege.PlatformFailure");
 	}
 }

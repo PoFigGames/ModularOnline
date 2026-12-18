@@ -66,7 +66,7 @@ FModularOnlineResult FModularOnlineResult::NotSupported(const FGameplayTag Featu
 	Result.Category = EModularOnlineErrorCategory::NotSupported;
 	const auto NotImplemented = UE::Online::Errors::NotImplemented();
 	Result.ErrorId = NotImplemented.GetErrorId();
-	const auto Sentence = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("FeatureNotSupported"));
+	const auto Sentence = MODULARONLINELOCTABLE("FeatureNotSupported");
 	Result.ErrorText = FText::Format(Sentence, FText::FromName(Feature.GetTagName()));
 	Result.MissingFeature = Feature;
 

@@ -80,7 +80,8 @@ that misses an enumerator. Write for the stricter compiler.
 ## Text
 
 A sentence a player can see goes into the string table asset `/ModularOnline/StringTables/ModularOnline` and
-is read with `FText::FromStringTable`; `LOCTEXT` at the call site is not used. Adding or changing
+is read with `MODULARONLINELOCTABLE`; neither `LOCTEXT` nor a bare `FText::FromStringTable` is used at the
+call site, because the latter can show a placeholder while the table is still loading. Adding or changing
 one means regenerating the translations (see the README) in the same pull request: the string table test
 fails for a sentence whose translation was made from different English.
 

@@ -69,7 +69,7 @@ namespace PoFigGames::Online
 			UE_LOG(LogModularOnline, Error, TEXT("Sessions cannot publish a match unlisted; the match was refused rather than limited to friends."));
 
 			auto Refusal = FModularOnlineResult::FromOnlineError(UE::Online::Errors::NotImplemented());
-			Refusal.ErrorText = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("SessionsCannotPublishUnlisted"));
+			Refusal.ErrorText = MODULARONLINELOCTABLE("SessionsCannotPublishUnlisted");
 
 			OnComplete.ExecuteIfBound(Refusal);
 
@@ -119,7 +119,7 @@ namespace PoFigGames::Online
 			UE_LOG(LogModularOnline, Error, TEXT("No session schema is configured; set SessionSchemaId in [ModularOnline.Matches] to the schema the project declares."));
 
 			auto Refusal = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidParams());
-			Refusal.ErrorText = FText::FromStringTable(PoFigGames::Online::StringTableId, TEXT("NoMatchSchema"));
+			Refusal.ErrorText = MODULARONLINELOCTABLE("NoMatchSchema");
 
 			OnComplete.ExecuteIfBound(Refusal);
 
