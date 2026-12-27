@@ -3,6 +3,50 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is below
 1.0 the API is not stable and nothing is deprecated before it changes.
 
+## [0.2]
+
+A match can be opened in the world the game already runs.
+
+### Added
+
+- **A match opened where the game already stands.** `HostMatchInPlace` publishes a match for the running
+  world and has it start listening, with no travel. A refusal from the services leaves the world as it was.
+  The local players already standing in it are given the id and the name of the account that signed in.
+- **A join asked for from outside the game reaches it from the first sign in on.** The overlay, an invitation
+  and the match the game was launched to join are heard before the player has been in any match.
+- **Hosting is offered only when it can work.** `CanHostOnlineMatches` answers no while matches are lobbies
+  and the project has named no lobby schema.
+- **Asking the providers again is a development tool.** `RefreshCapabilities` is compiled out of
+  a shipping build together with the console command it serves, and its Blueprint node is development only.
+
+### Not yet verified
+
+Hosting, searching, inviting, joining and leaving have been run between two machines, over lobbies on
+Steam. **No other provider has carried a match between machines.** Still to be confirmed:
+
+- Hosting and joining on any provider but Steam, and with more than two players.
+- Cross play with two providers publishing the same match.
+- A dedicated server: signing in and publishing end to end.
+- The session backend. The lobby backend is what a game has actually run on.
+- Achievements, statistics, leaderboards, cloud saves, title files and the store against a live backend
+  rather than against Null.
+- Guest players and user switching on a platform that has more than one account.
+
+### Known gaps
+
+- No debug overlay. The rules a login and a search walk by are tested; the flows themselves, end to end
+  against a provider, are not — that needs a services double this plugin does not carry.
+- Proving who a joining player is has no place here. It belongs to the connection, before there is a
+  login to refuse, and so to whatever carries that connection — on Steam a packet handler, on Epic an ID
+  token the client copies and the server verifies. Online Services v2 declares operations for it, but
+  every one of them is an unimplemented stub in the Epic provider; checked against Engine 5.8.3 on
+  2026-09-13.
+- Reservations are deliberately absent: the Engine's party beacons match a request against a session
+  looked up through the older Online Subsystem, which a project on Online Services v2 does not have.
+  Checked against Engine 5.8.3 on 2026-09-13.
+- Moderation, parties and voice have no facade. Where a provider offers them, reach the component
+  through `GetInterface<T>()`.
+
 ## [0.1]
 
 First public shape of the plugin. Everything below is implemented and builds; see
@@ -74,31 +118,3 @@ First public shape of the plugin. Everything below is implemented and builds; se
   merge of two searches, which steps a login walks when nobody signs anybody in, a translation for every
   sentence of the string table made from its current English, and an account id's round trip through the
   serializer Iris picks for it, which refuses forged ones.
-
-### Not yet verified
-
-Built and exercised against a single provider on a single machine. **Nothing multi-machine has been
-confirmed.** In particular:
-
-- Hosting and joining between two machines, on any provider.
-- Cross play with two providers publishing the same match.
-- A dedicated server: signing in and publishing end to end.
-- The session backend. The lobby backend is what a game has actually run on.
-- Achievements, statistics, leaderboards, cloud saves, title files and the store against a live backend
-  rather than against Null.
-- Guest players and user switching on a platform that has more than one account.
-
-### Known gaps
-
-- No debug overlay. The rules a login and a search walk by are tested; the flows themselves, end to end
-  against a provider, are not — that needs a services double this plugin does not carry.
-- Proving who a joining player is has no place here. It belongs to the connection, before there is a
-  login to refuse, and so to whatever carries that connection — on Steam a packet handler, on Epic an ID
-  token the client copies and the server verifies. Online Services v2 declares operations for it, but
-  every one of them is an unimplemented stub in the Epic provider; checked against Engine 5.8.3 on
-  2026-09-13.
-- Reservations are deliberately absent: the Engine's party beacons match a request against a session
-  looked up through the older Online Subsystem, which a project on Online Services v2 does not have.
-  Checked against Engine 5.8.3 on 2026-09-13.
-- Moderation, parties and voice have no facade. Where a provider offers them, reach the component
-  through `GetInterface<T>()`.

@@ -138,6 +138,7 @@ bool UModularOnlineSubsystem::HasAnyProvider() const
 	return Contexts.Contains(EModularOnlineRole::Default);
 }
 
+#if !UE_BUILD_SHIPPING
 void UModularOnlineSubsystem::RefreshCapabilities()
 {
 	// The console command is what a developer reaches for when the answer looks wrong, so it asks the
@@ -156,6 +157,7 @@ void UModularOnlineSubsystem::RefreshCapabilities()
 
 	UE_LOG(LogModularOnline, Log, TEXT("%s"), *DescribeCapabilities());
 }
+#endif
 
 FString UModularOnlineSubsystem::DescribeCapabilities() const
 {

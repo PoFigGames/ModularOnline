@@ -10,7 +10,7 @@ question, what happens when a component is simply absent, and how any of that re
 layer is usually written once per project, against one platform, and rewritten for the next one. This
 plugin is that layer, written once against the interfaces rather than against a platform.
 
-> **Status: 0.1, early.** Built daily against a game in development. The API is not stable below 1.0 and
+> **Status: 0.2, early.** Built daily against a game in development. The API is not stable below 1.0 and
 > nothing is deprecated before it changes. [CHANGELOG.md](CHANGELOG.md) lists what has and has not been
 > verified.
 

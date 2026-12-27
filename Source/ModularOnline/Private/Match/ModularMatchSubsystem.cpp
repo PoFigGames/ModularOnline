@@ -4,10 +4,13 @@
 
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/NetDriver.h"
 #include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "Match/ModularLobbyBackend.h"
 #include "Match/ModularSessionBackend.h"
 #include "Core/ModularOnlineLogChannels.h"
@@ -36,6 +39,37 @@ namespace PoFigGames::Online::Private
 {
 	/** Local name every match of this plugin is created under. */
 	static const FName MatchLocalName { TEXT("GameSession") };
+
+	/**
+	 * Gives the local players of a running world the id and the name of the account behind them.
+	 *
+	 * The engine gives both to a player as it logs into a world (checked on 2026-12-27), and in a world loaded before the
+	 * sign in finished there was no account to take them from.
+	 */
+	static void IdentifyLocalPlayers(UWorld& World)
+	{
+		const auto GameInstance = World.GetGameInstance();
+		const auto GameMode = World.GetAuthGameMode();
+
+		if (GameInstance && GameMode)
+		{
+			for (const auto& LocalPlayer : GameInstance->GetLocalPlayers())
+			{
+				const auto Player = LocalPlayer->GetPlayerController(&World);
+				const auto AccountId = LocalPlayer->GetPreferredUniqueNetId();
+
+				if (Player && Player->PlayerState && AccountId.IsValid())
+				{
+					Player->PlayerState->SetUniqueId(AccountId);
+
+					if (const auto Nickname = LocalPlayer->GetNickname(); !Nickname.IsEmpty())
+					{
+						GameMode->ChangeName(Player, Nickname, false);
+					}
+				}
+			}
+		}
+	}
 
 	/**
 	 * Whether an address a provider answered with is one this client may travel to.
@@ -104,6 +138,11 @@ void UModularMatchSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		NetworkFailureHandle = GEngine->OnNetworkFailure().AddUObject(this, &UModularMatchSubsystem::HandleNetworkFailure);
 		TravelFailureHandle = GEngine->OnTravelFailure().AddUObject(this, &UModularMatchSubsystem::HandleTravelFailure);
 	}
+
+	if (const auto Users = GetUsers())
+	{
+		Users->OnUserStateChanged.AddUObject(this, &UModularMatchSubsystem::HandleUserStateChanged);
+	}
 }
 
 void UModularMatchSubsystem::Deinitialize()
@@ -116,6 +155,11 @@ void UModularMatchSubsystem::Deinitialize()
 
 	NetworkFailureHandle.Reset();
 	TravelFailureHandle.Reset();
+
+	if (const auto Users = GetUsers())
+	{
+		Users->OnUserStateChanged.RemoveAll(this);
+	}
 
 	MatchEventHandles.Reset();
 	Backend.Reset();
@@ -353,7 +397,10 @@ bool UModularMatchSubsystem::CanHostOnlineMatches() const
 {
 	SelectBackend();
 
-	return Backend.IsValid();
+	const auto Settings = GetDefault<UModularMatchBackendSettings>();
+
+	// A lobby is published under a schema the project names; a project that names none has nothing to publish one as.
+	return Backend.IsValid() && (Settings->MatchBackend != EModularMatchBackendKind::Lobbies || !Settings->LobbySchemaId.IsEmpty());
 }
 
 bool UModularMatchSubsystem::BuildContext(const int32 LocalPlayerIndex, const EModularOnlineRole Role, FModularMatchContext& OutContext) const
@@ -499,9 +546,7 @@ bool UModularMatchSubsystem::HostMatch(const int32 LocalPlayerIndex, const FModu
 
 	if (const auto Waiting = RefuseWhileTravelling(); !Waiting.bWasSuccessful)
 	{
-		OnComplete.ExecuteIfBound(Waiting);
-		OnMatchCreated.Broadcast(Waiting);
-		K2_OnMatchCreated.Broadcast(Waiting);
+		AnswerHost(Waiting, OnComplete);
 
 		return false;
 	}
@@ -513,9 +558,7 @@ bool UModularMatchSubsystem::HostMatch(const int32 LocalPlayerIndex, const FModu
 
 		UE_LOG(LogModularOnline, Warning, TEXT("HostMatch refused: %s"), *Error.ToString());
 
-		OnComplete.ExecuteIfBound(Result);
-		OnMatchCreated.Broadcast(Result);
-		K2_OnMatchCreated.Broadcast(Result);
+		AnswerHost(Result, OnComplete);
 
 		return false;
 	}
@@ -527,9 +570,7 @@ bool UModularMatchSubsystem::HostMatch(const int32 LocalPlayerIndex, const FModu
 		// would otherwise wait forever for a match that was refused before it began.
 		const auto Refused = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidState());
 
-		OnComplete.ExecuteIfBound(Refused);
-		OnMatchCreated.Broadcast(Refused);
-		K2_OnMatchCreated.Broadcast(Refused);
+		AnswerHost(Refused, OnComplete);
 
 		return false;
 	}
@@ -541,15 +582,65 @@ bool UModularMatchSubsystem::HostMatch(const int32 LocalPlayerIndex, const FModu
 		// Nothing to publish and nobody to wait for.
 		const auto Result = FModularOnlineResult::Success();
 
-		OnComplete.ExecuteIfBound(Result);
-		OnMatchCreated.Broadcast(Result);
-		K2_OnMatchCreated.Broadcast(Result);
+		AnswerHost(Result, OnComplete);
 
 		TravelToHostedMap();
 
 		return true;
 	}
 
+	return PublishMatch(LocalPlayerIndex, Settings, FModularMatchOperationDelegate::CreateWeakLambda(this,
+		[this, OnComplete](const FModularOnlineResult& Result)
+		{
+			CompleteHostedMatch(Result, OnComplete);
+		}));
+}
+
+bool UModularMatchSubsystem::HostMatchInPlace(const int32 LocalPlayerIndex, const FModularMatchSettings& Settings,
+	FModularMatchOperationDelegate OnComplete)
+{
+	bDepartureAnnounced = false;
+
+	const auto World = GetWorld();
+	auto Outcome = RefuseWhileTravelling();
+
+	FModularMatchHandle Current { };
+	FText Error { };
+
+	if (Outcome.bWasSuccessful && !Settings.Validate(Error))
+	{
+		Outcome = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidParams());
+		Outcome.ErrorText = Error;
+	}
+	else if (Outcome.bWasSuccessful && (!World || World->GetNetMode() == NM_Client || GetCurrentMatch(LocalPlayerIndex, Current)))
+	{
+		Outcome = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidState());
+	}
+
+	bool bAccepted = Outcome.bWasSuccessful;
+
+	if (bAccepted && Settings.OnlineMode != EModularMatchOnlineMode::Offline)
+	{
+		bAccepted = PublishMatch(LocalPlayerIndex, Settings, FModularMatchOperationDelegate::CreateWeakLambda(this,
+			[this, LocalPlayerIndex, OpenedWorld = TWeakObjectPtr<UWorld> { World }, OnComplete](const FModularOnlineResult& Result)
+			{
+				CompleteMatchInPlace(LocalPlayerIndex, OpenedWorld.Get(), Result, OnComplete);
+			}));
+	}
+	else
+	{
+		UE_CLOG(!bAccepted, LogModularOnline, Warning, TEXT("HostMatchInPlace refused: %s"), *Outcome.ToLogString());
+
+		// Refused, or offline, where the running world already is the match.
+		AnswerHost(Outcome, OnComplete);
+	}
+
+	return bAccepted;
+}
+
+bool UModularMatchSubsystem::PublishMatch(const int32 LocalPlayerIndex, const FModularMatchSettings& Settings,
+	FModularMatchOperationDelegate OnPublished)
+{
 	SelectBackend();
 	BindMatchEvents();
 
@@ -567,84 +658,85 @@ bool UModularMatchSubsystem::HostMatch(const int32 LocalPlayerIndex, const FModu
 			Settings.bAllowCrossPlay ? TEXT("the account may not cross play") : TEXT("the host asked for no cross play"));
 	}
 
-	FModularMatchContext Context;
+	FModularMatchContext Context { };
 
 	if (const auto Refusal = BuildContextOrRefusal(LocalPlayerIndex, PrimaryRole, PrimaryBackend, Context); !Refusal.bWasSuccessful)
 	{
-		// Nothing was opened, so nothing is waiting to be travelled to.
-		PendingTravelURL.Reset();
-
-		OnComplete.ExecuteIfBound(Refusal);
-		OnMatchCreated.Broadcast(Refusal);
-		K2_OnMatchCreated.Broadcast(Refusal);
+		OnPublished.ExecuteIfBound(Refusal);
 
 		return false;
 	}
 
 	const auto Published = DescribeForPublication(Settings, bMirror, FString { });
 
-	PrimaryBackend->CreateMatch(Context, Published, FModularMatchOperationDelegate::CreateWeakLambda(this, [this, LocalPlayerIndex, Settings, bMirror, OnComplete](const FModularOnlineResult& Result)
-	{
-		if (!Result.bWasSuccessful || !bMirror)
+	PrimaryBackend->CreateMatch(Context, Published, FModularMatchOperationDelegate::CreateWeakLambda(this,
+		[this, LocalPlayerIndex, Settings, bMirror, OnPublished](const FModularOnlineResult& Result)
 		{
-			CompleteHostedMatch(Result, OnComplete);
-
-			return;
-		}
-
-		auto HostedRole = EModularOnlineRole::Default;
-		FModularMatchContext HostedContext;
-		FModularMatchHandle Hosted;
-
-		FModularMatchContext CompanionContext;
-
-		if (!FindActiveMatch(LocalPlayerIndex, HostedRole, HostedContext, Hosted) || !BuildContext(LocalPlayerIndex, GetCompanionMatchRole(), CompanionContext))
-		{
-			CompleteHostedMatch(GetMissingBackendResult(), OnComplete);
-
-			return;
-		}
-
-		// The second publication names the first, so that a search answering from both roles can tell
-		// that the two entries are one game rather than two.
-		const auto Mirrored = DescribeForPublication(Settings, true, Hosted.Id);
-
-		CompanionBackend->CreateMatch(CompanionContext, Mirrored, FModularMatchOperationDelegate::CreateWeakLambda(this, [this, LocalPlayerIndex, HostedContext, OnComplete](const FModularOnlineResult& CompanionResult)
-		{
-			if (CompanionResult.bWasSuccessful)
+			if (!Result.bWasSuccessful || !bMirror)
 			{
-				CompleteHostedMatch(CompanionResult, OnComplete);
+				OnPublished.ExecuteIfBound(Result);
 
 				return;
 			}
 
-			// Half a cross play match is worse than none: the game would be up, invitations and the
-			// overlay would not work, and nothing would say why. The first publication goes away with it.
-			UE_LOG(LogModularOnline, Error, TEXT("The match was opened but could not be published for cross play, and has been withdrawn: %s"), *CompanionResult.ToLogString());
+			auto HostedRole = EModularOnlineRole::Default;
+			FModularMatchContext HostedContext { };
+			FModularMatchHandle Hosted { };
 
-			if (Backend.IsValid())
+			FModularMatchContext CompanionContext { };
+
+			if (!FindActiveMatch(LocalPlayerIndex, HostedRole, HostedContext, Hosted)
+				|| !BuildContext(LocalPlayerIndex, GetCompanionMatchRole(), CompanionContext))
 			{
-				Backend->LeaveMatch(HostedContext, FModularMatchOperationDelegate { });
+				OnPublished.ExecuteIfBound(GetMissingBackendResult());
+
+				return;
 			}
 
-			CompleteHostedMatch(CompanionResult, OnComplete);
+			// The second publication names the first, so that a search answering from both roles can tell
+			// that the two entries are one game rather than two.
+			const auto Mirrored = DescribeForPublication(Settings, true, Hosted.Id);
+
+			CompanionBackend->CreateMatch(CompanionContext, Mirrored, FModularMatchOperationDelegate::CreateWeakLambda(this,
+				[this, HostedContext, OnPublished](const FModularOnlineResult& CompanionResult)
+				{
+					if (CompanionResult.bWasSuccessful)
+					{
+						OnPublished.ExecuteIfBound(CompanionResult);
+
+						return;
+					}
+
+					// Half a cross play match is worse than none: the game would be up, invitations and the
+					// overlay would not work, and nothing would say why. The first publication goes away with it.
+					UE_LOG(LogModularOnline, Error,
+						TEXT("The match was opened but could not be published for cross play, and has been withdrawn: %s"),
+						*CompanionResult.ToLogString());
+
+					if (Backend.IsValid())
+					{
+						Backend->LeaveMatch(HostedContext, FModularMatchOperationDelegate { });
+					}
+
+					OnPublished.ExecuteIfBound(CompanionResult);
+				}));
 		}));
-	}));
 
 	return true;
 }
 
 void UModularMatchSubsystem::CompleteHostedMatch(const FModularOnlineResult& Result, FModularMatchOperationDelegate OnComplete)
 {
-	OnComplete.ExecuteIfBound(Result);
-	OnMatchCreated.Broadcast(Result);
-	K2_OnMatchCreated.Broadcast(Result);
-
 	if (!Result.bWasSuccessful)
 	{
 		// Nothing was opened, so the address it would have travelled to is not waiting for anybody.
 		PendingTravelURL.Reset();
+	}
 
+	AnswerHost(Result, OnComplete);
+
+	if (!Result.bWasSuccessful)
+	{
 		UE_LOG(LogModularOnline, Error, TEXT("The match could not be opened: %s"), *Result.ToLogString());
 
 		return;
@@ -653,6 +745,49 @@ void UModularMatchSubsystem::CompleteHostedMatch(const FModularOnlineResult& Res
 	// The map is only opened once the services accepted the match, so that nobody travels to a game that
 	// was never published.
 	TravelToHostedMap();
+}
+
+void UModularMatchSubsystem::CompleteMatchInPlace(const int32 LocalPlayerIndex, UWorld* OpenedWorld, const FModularOnlineResult& Result,
+	const FModularMatchOperationDelegate& OnComplete)
+{
+	auto Outcome = Result;
+
+	if (Result.bWasSuccessful)
+	{
+		// The game may have left the world while the services were answering, and a play session can be listening already.
+		const bool bStillThere = OpenedWorld && OpenedWorld == GetWorld() && !OpenedWorld->bIsTearingDown;
+		bool bIsOpen = bStillThere && OpenedWorld->GetNetMode() == NM_ListenServer;
+
+		if (bStillThere)
+		{
+			PoFigGames::Online::Private::IdentifyLocalPlayers(*OpenedWorld);
+		}
+
+		if (bStillThere && !bIsOpen)
+		{
+			auto ListenURL = OpenedWorld->URL;
+			bIsOpen = OpenedWorld->Listen(ListenURL);
+		}
+
+		if (!bIsOpen)
+		{
+			// Left advertised, it would be a match nobody can reach.
+			Outcome = FModularOnlineResult::FromOnlineError(UE::Online::Errors::InvalidState());
+			LeaveMatch(LocalPlayerIndex);
+		}
+	}
+
+	UE_CLOG(Outcome.bWasSuccessful, LogModularOnline, Log, TEXT("The running world is open as a match: %s"), *GetNameSafe(OpenedWorld));
+	UE_CLOG(!Outcome.bWasSuccessful, LogModularOnline, Warning, TEXT("The running world could not be opened as a match: %s"), *Outcome.ToLogString());
+
+	AnswerHost(Outcome, OnComplete);
+}
+
+void UModularMatchSubsystem::AnswerHost(const FModularOnlineResult& Result, const FModularMatchOperationDelegate& OnComplete)
+{
+	OnComplete.ExecuteIfBound(Result);
+	OnMatchCreated.Broadcast(Result);
+	K2_OnMatchCreated.Broadcast(Result);
 }
 
 bool UModularMatchSubsystem::FindMatches(const int32 LocalPlayerIndex, const FModularMatchSearchParams& Params, FModularMatchSearchDelegate OnComplete)
@@ -1228,6 +1363,14 @@ void UModularMatchSubsystem::BindMatchEvents()
 			MatchEventHandles.Add(Sessions->OnUISessionJoinRequested().Add(this, &ThisClass::HandleSessionJoinRequested, Named));
 		}
 	}
+}
+
+void UModularMatchSubsystem::HandleUserStateChanged(const UModularUserInfo* /*User*/)
+{
+	// Heard first when a sign in begins, which is before a provider can report the match the game was launched to join:
+	// it answers that as soon as somebody is signed in and does not say it again.
+	SelectBackend();
+	BindMatchEvents();
 }
 
 bool UModularMatchSubsystem::IsOurLobby(const UE::Online::FLobby& Lobby)

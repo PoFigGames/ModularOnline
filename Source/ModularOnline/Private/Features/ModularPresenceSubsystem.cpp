@@ -179,7 +179,16 @@ bool UModularPresenceSubsystem::PublishState(const int32 LocalPlayerIndex, const
 
 	if (!Described)
 	{
-		UE_LOG(LogModularOnline, Warning, TEXT("Presence state '%s' is not described in the presence settings, so nothing was published for it."), *State.ToString());
+		// States are described per provider, and one that describes none simply shows none. A state missing
+		// among described ones is a mistake in the configuration.
+		if (Settings && Settings->States.IsEmpty())
+		{
+			UE_LOG(LogModularOnline, Verbose, TEXT("Presence was not published: no states are described for this provider."));
+		}
+		else
+		{
+			UE_LOG(LogModularOnline, Warning, TEXT("Presence state '%s' is not described in the presence settings, so nothing was published for it."), *State.ToString());
+		}
 
 		return false;
 	}

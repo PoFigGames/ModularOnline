@@ -101,6 +101,17 @@ public:
 	/** Opens a match and travels to its map. */
 	MODULARONLINE_API virtual bool HostMatch(int32 LocalPlayerIndex, const FModularMatchSettings& Settings, FModularMatchOperationDelegate OnComplete = FModularMatchOperationDelegate { });
 
+	/**
+	 * Opens a match on the world that is already running, which starts listening instead of being travelled away from.
+	 *
+	 * The services are asked first: a refusal leaves the world as it was, with nobody able to connect to it.
+	 *
+	 * In a play session of the editor started as standalone, the net driver has to hold the actors back until Iris knows the id
+	 * of the session: UIpNetDriver does not, and Iris then rejects all of them. Checked on 2026-12-27.
+	 */
+	MODULARONLINE_API virtual bool HostMatchInPlace(int32 LocalPlayerIndex, const FModularMatchSettings& Settings,
+		FModularMatchOperationDelegate OnComplete = FModularMatchOperationDelegate { });
+
 	/** Looks for matches to join. */
 	MODULARONLINE_API virtual bool FindMatches(int32 LocalPlayerIndex, const FModularMatchSearchParams& Params, FModularMatchSearchDelegate OnComplete);
 
@@ -146,7 +157,7 @@ public:
 	/** How wide a search actually looks, given what was asked for and what is allowed. */
 	static MODULARONLINE_API EModularCrossPlayScope ResolveSearchScope(EModularCrossPlayScope Asked, bool bPublishesOnBothRoles, bool bAccountMayCrossPlay);
 
-	/** True when some backend can carry a match at all; false in a build with no online services. */
+	/** True when some backend can carry a match at all; false in a build with no online services, or with no lobby schema named for them. */
 	MODULARONLINE_API bool CanHostOnlineMatches() const;
 
 protected:
@@ -258,6 +269,16 @@ protected:
 	/** The settings as they are published, with what this layer says about the match written in. */
 	MODULARONLINE_API FModularMatchSettings DescribeForPublication(const FModularMatchSettings& Settings, bool bCrossPlay, const FString& LinkedMatchId) const;
 
+	/** Publishes a match on every role it belongs on and answers once, with what the services said. */
+	MODULARONLINE_API bool PublishMatch(int32 LocalPlayerIndex, const FModularMatchSettings& Settings, FModularMatchOperationDelegate OnPublished);
+
+	/** Has the world a match was published for start listening, and announces the match; withdraws it when the world cannot. */
+	MODULARONLINE_API void CompleteMatchInPlace(int32 LocalPlayerIndex, UWorld* OpenedWorld, const FModularOnlineResult& Result,
+		const FModularMatchOperationDelegate& OnComplete);
+
+	/** Answers a request to host, on the caller's delegate and on both events. */
+	MODULARONLINE_API void AnswerHost(const FModularOnlineResult& Result, const FModularMatchOperationDelegate& OnComplete);
+
 	/** Announces a hosted match and travels to it. */
 	MODULARONLINE_API void CompleteHostedMatch(const FModularOnlineResult& Result, FModularMatchOperationDelegate OnComplete);
 
@@ -267,8 +288,11 @@ protected:
 	/** Reads back what this layer wrote into a found match's attributes. */
 	MODULARONLINE_API void DescribeFoundMatch(FModularMatchInfo& Match, EModularOnlineRole Role) const;
 
-	/** Subscribes to what the services say about matches. Done on first use, like the contexts. */
+	/** Subscribes to what the services say about matches. Done when a player signs in, or on first use where nobody does. */
 	MODULARONLINE_API void BindMatchEvents();
+
+	/** Listens for matches from the first sign in on, so that a player who was in none yet can be asked into one. */
+	MODULARONLINE_API void HandleUserStateChanged(const UModularUserInfo* User);
 
 	/** Travels the listen server to the map of the match it just opened. */
 	MODULARONLINE_API void TravelToHostedMap();
@@ -356,6 +380,13 @@ protected:
 	/** Removes somebody from the match. Only the host may. */
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|Match", meta = (DisplayName = "Kick From Match"))
 	MODULARONLINE_API bool K2_KickMember(const FModularAccountHandle& TargetAccountId, int32 LocalPlayerIndex = 0) { return KickMember(LocalPlayerIndex, TargetAccountId); }
+
+	/** Opens a match on the world that is already running. Answered on On Match Created. */
+	UFUNCTION(BlueprintCallable, Category = "ModularOnline|Match", meta = (DisplayName = "Host Match In Place"))
+	MODULARONLINE_API bool K2_HostMatchInPlace(const FModularMatchSettings& Settings, int32 LocalPlayerIndex = 0)
+	{
+		return HostMatchInPlace(LocalPlayerIndex, Settings);
+	}
 
 	/** Republishes what the match says about itself. */
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|Match", meta = (DisplayName = "Update Match Settings"))

@@ -74,8 +74,10 @@ public:
 	/** True when any provider answered at all. False in a build that ships with no online services. */
 	MODULARONLINE_API bool HasAnyProvider() const;
 
+#if !UE_BUILD_SHIPPING
 	/** Asks every context again what it implements, and logs the result. Debug aid. */
 	MODULARONLINE_API void RefreshCapabilities();
+#endif
 
 	/** One line per role: provider and component count. Debug aid, also used by the console commands. */
 	MODULARONLINE_API FString DescribeCapabilities() const;
@@ -122,6 +124,11 @@ protected:
 	UFUNCTION(BlueprintPure, Category = "ModularOnline", meta = (DisplayName = "Has Any Provider"))
 	bool K2_HasAnyProvider() const { return HasAnyProvider(); }
 
-	UFUNCTION(BlueprintCallable, Category = "ModularOnline", meta = (DisplayName = "Refresh Capabilities"))
-	void K2_RefreshCapabilities() { RefreshCapabilities(); }
+	UFUNCTION(BlueprintCallable, Category = "ModularOnline", meta = (DisplayName = "Refresh Capabilities", DevelopmentOnly))
+	void K2_RefreshCapabilities()
+	{
+	#if !UE_BUILD_SHIPPING
+		RefreshCapabilities();
+	#endif
+	}
 };
