@@ -253,27 +253,23 @@ bool UModularPresenceSubsystem::SetPresence(const int32 LocalPlayerIndex, const 
 		bListeningToPresence = true;
 	}
 
-	UE::Online::FPartialUpdatePresence::Params Params;
-	Params.LocalAccountId = Account;
-	Params.Mutations.StatusString.Emplace(StatusText);
-	Params.Mutations.Status.Emplace(PoFigGames::Online::Private::ToOnlineStatus(Status));
-
-	// What decides whether a friend's client offers a "join game" beside this player. Left out entirely
-	// when nothing was said, so that a state which does not speak about joining does not answer for it.
-	if (Joinability != EModularPresenceJoinability::Unknown)
-	{
-		Params.Mutations.Joinability.Emplace(PoFigGames::Online::Private::ToOnlineJoinability(Joinability));
-	}
+	// Published whole: a partial update would keep what the previous state said and this one does not.
+	const auto Published = MakeShared<UE::Online::FUserPresence>();
+	Published->AccountId = Account;
+	Published->Status = PoFigGames::Online::Private::ToOnlineStatus(Status);
+	Published->Joinability = PoFigGames::Online::Private::ToOnlineJoinability(Joinability);
+	Published->GameStatus = UE::Online::EUserPresenceGameStatus::PlayingThisGame;
+	Published->StatusString = StatusText;
 
 	for (const auto& Property : Properties)
 	{
-		Params.Mutations.UpdatedProperties.AddVariant(Property.Key, Property.Value);
+		Published->Properties.AddVariant(Property.Key, Property.Value);
 	}
 
 	UE_LOG(LogModularOnline, Verbose, TEXT("Publishing presence for player %d: '%s' with %d propert%s."),
 		LocalPlayerIndex, *StatusText, Properties.Num(), Properties.Num() == 1 ? TEXT("y") : TEXT("ies"));
 
-	Presence->PartialUpdatePresence(MoveTemp(Params)).OnComplete(this, [](const UE::Online::TOnlineResult<UE::Online::FPartialUpdatePresence>& Result)
+	Presence->UpdatePresence({ Account, Published }).OnComplete(this, [](const UE::Online::TOnlineResult<UE::Online::FUpdatePresence>& Result)
 	{
 		// Nobody waits on presence and nothing downstream changes when it fails, which is exactly why a
 		// refusal has to reach the log: otherwise a friends list quietly showing the wrong thing has no

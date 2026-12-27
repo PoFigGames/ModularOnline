@@ -45,7 +45,7 @@ public:
 
 #pragma endregion UModularFeatureSubsystem
 
-	/** Publishes what the local player is doing. */
+	/** Publishes what the local player is doing, in place of everything published before. */
 	MODULARONLINE_API virtual bool SetPresence(int32 LocalPlayerIndex, EModularPresenceStatus Status, const FString& StatusText, const TMap<FString, FString>& Properties, EModularPresenceJoinability Joinability = EModularPresenceJoinability::Unknown);
 
 	/** Publishes a state the project described in its presence settings. */

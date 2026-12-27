@@ -35,7 +35,7 @@ plugin is that layer, written once against the interfaces rather than against a 
 
 ## Requirements
 
-- Unreal Engine 5.8. That is the version it is built and tested against; no older one has been tried.
+- Unreal Engine 5.8. It is built and tested against 5.8.3 and 5.9.1; no older version has been tried.
 - The engine's `OnlineServices` and `OnlineSubsystemUtils` plugins, which this one enables for you.
 - At least one Online Services provider. The engine ships `OnlineServicesNull` and `OnlineServicesEOS`;
   Steam is available through a separate plugin.
@@ -61,6 +61,14 @@ both without showing the same match twice.
 A match publishes its name and its map, and beyond that only what the game names: the plugin invents no
 attributes of its own, so nothing appears in your schema that you did not put there. Hosting and
 travelling to a match are one call, so the address a match is reached by is built in one place.
+
+A match can also be opened in the world the game already runs: `HostMatchInPlace` publishes it and has that
+world start listening, with no travel, and a refusal leaves the world as it was. `CanHostOnlineMatches` says
+beforehand whether hosting can work at all.
+
+An invitation which arrives is `OnInvitationReceived`. A join the player asks for outside the game — accepting
+one, the overlay, the match the game was launched to join — is `OnJoinRequestedFromOverlay`. Both are heard
+from the first sign in on, and neither joins anything: when to leave what is running is the game's decision.
 
 **Everything else.** Presence, friends, profiles, achievements, statistics, leaderboards, cloud saves,
 title files and the store each have a facade with a cache, events and Blueprint access. A provider that
@@ -184,6 +192,10 @@ plugin ships none of them as a default: the names above have to exist in your lo
 name the schema does not know is refused by the service rather than ignored, and a match layer with no
 schema id refuses to host rather than guess one.
 
+A presence state is published whole and replaces the one before it: a state which names no `Properties` or no
+`Joinability` leaves none behind. A property may name a value the game supplies by wrapping it in braces, as in
+`Properties=(("map_name", "{map}"))`; one nobody supplied is left out.
+
 ---
 
 ## Using it from C++
@@ -205,9 +217,9 @@ Users->LoginLocalUser(Params, FModularUserLoginCompleteDelegate::CreateWeakLambd
     }));
 ```
 
-Hosting and searching read the same way through `UModularMatchSubsystem`. Every answer is a
-`FModularOnlineResult`: a flag, a provider error id, a localised sentence, and a category the interface
-can branch on.
+Hosting, in place or with travel, and searching read the same way through `UModularMatchSubsystem`. Every
+answer is a `FModularOnlineResult`: a flag, a provider error id, a localised sentence, and a category the
+interface can branch on.
 
 ---
 
@@ -220,8 +232,8 @@ asks it to show a message. Finding matches answers with the list instead, on two
 carried on both so a browser can bind one function to each. Every node answers exactly once.
 
 Everything else is a call plus an event on the subsystem: `Query Friends` answers on `On Friends Queried`,
-and so on for each facade — every request says when it finished and how, and what it fetched is then read
-from the cache.
+`Host Match In Place` on `On Match Created`, and so on for each facade — every request says when it finished
+and how, and what it fetched is then read from the cache.
 
 ---
 

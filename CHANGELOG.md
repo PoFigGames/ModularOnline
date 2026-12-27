@@ -92,7 +92,8 @@ First public shape of the plugin. Everything below is implemented and builds; se
   a beacon's troubles and a host losing one client are not mistaken for the local player being thrown
   out.
 - **Presence says whether a friend can join it.** Each configured state carries its own joinability, so
-  being in the front end and being in a run answer differently without the game saying anything.
+  being in the front end and being in a run answer differently without the game saying anything. A state
+  replaces the previous one whole, so nothing of it stays published.
 - **Blueprint surface.** `K2_*` calls and dynamic event twins throughout, and asynchronous nodes for
   signing in, hosting, finding and joining. Every node answers a graph exactly once and then retires;
   three answer with one result on three pins, and the search answers with the list on two.
