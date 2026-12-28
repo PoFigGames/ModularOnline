@@ -101,6 +101,10 @@ pure rules — error mapping, role resolution, cross play policy, presence state
 provider and without a network, and a pull request that changes one of those rules is expected to change
 or add a test.
 
+Signing in and searching for matches are tested whole: `FTestGame` runs the real subsystems over a provider that
+exists only in the tests and answers what the test tells it to. A test asks what a game asks, through the public
+functions. It never derives from a subsystem of this plugin, because a subsystem steps aside for a subclass of it.
+
 Run them with:
 
 ```

@@ -16,6 +16,7 @@ public class ModularOnlineDeveloper : ModuleRules
 				"Engine",
 				"GameplayTags",
 				"ModularOnline",
+				"OnlineServicesCommon",
 				"OnlineServicesInterface",
 				// IPluginManager, which is where the tests find the plugin's own translations.
 				"Projects",

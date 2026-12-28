@@ -21,6 +21,7 @@
 #include "Match/ModularSessionBackend.h"
 #include "Engine/GameInstance.h"
 #include "Features/ModularPresenceSubsystem.h"
+#include "Tests/ModularOnlineTestFlags.h"
 #include "Tests/ModularOnlineTestProbes.h"
 #include "Core/ModularOnlineContext.h"
 #include "Core/ModularOnlineSettings.h"
@@ -28,7 +29,6 @@
 #include "Core/ModularOnlineTypes.h"
 #include "User/ModularUserInfo.h"
 #include "User/ModularUserSubsystem.h"
-#include "User/ModularUserTags.h"
 #include "User/ModularUserTypes.h"
 #include "Online/Auth.h"
 #include "Online/OnlineErrorDefinitions.h"
@@ -39,9 +39,6 @@
 
 namespace PoFigGames::Online::Tests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
-
-
 	/**
 	 * @class FTestAccountIdRegistry
 	 *
@@ -568,7 +565,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModularLoginFlowTest, "ModularOnline.User.Logi
 bool FModularLoginFlowTest::RunTest(const FString& /*Parameters*/)
 {
 	const auto Instance = NewObject<UGameInstance>(GetTransientPackage());
-	const auto Probe = NewObject<UModularLoginFlowProbe>(Instance);
+	const auto Users = NewObject<UModularUserSubsystem>(Instance);
 
 	// No provider behind it: an offline build and a commandlet both reach this, and the login has to walk
 	// none of its steps rather than fail at the first one.
@@ -577,32 +574,8 @@ bool FModularLoginFlowTest::RunTest(const FString& /*Parameters*/)
 	for (const auto Step : { EModularLoginStep::PlatformLogin, EModularLoginStep::TransferAuth, EModularLoginStep::ServiceLogin, EModularLoginStep::PrivilegeCheck })
 	{
 		TestEqual(*FString::Printf(TEXT("Step %d is skipped when nobody signs anybody in"), static_cast<int32>(Step)),
-			Probe->PolicyOf(Step, Params), EModularStepPolicy::Skip);
+			Users->GetStepPolicy(Step, Params), EModularStepPolicy::Skip);
 	}
-
-	// A guest seat is for a player who has no account, and only where the platform says guests exist.
-	FGameplayTagContainer Traits;
-	Traits.AddTag(ModularUserTags::Trait_AllowsGuests.GetTag());
-	Probe->SetTraitTags(Traits);
-
-	TestTrue(TEXT("A second player with no account may sit as a guest"),
-		Probe->WouldBecomeGuest(1, true, EModularOnlineErrorCategory::NotLoggedIn, EModularLoginStep::PlatformLogin));
-
-	// The refusals that are about the account itself, which a guest seat would walk around.
-	TestFalse(TEXT("A refused account does not become a guest"),
-		Probe->WouldBecomeGuest(1, true, EModularOnlineErrorCategory::AccessDenied, EModularLoginStep::PlatformLogin));
-	TestFalse(TEXT("Neither does a failure past the platform step"),
-		Probe->WouldBecomeGuest(1, true, EModularOnlineErrorCategory::NotLoggedIn, EModularLoginStep::ServiceLogin));
-	TestFalse(TEXT("Nor the primary player, who is the account a guest sits beside"),
-		Probe->WouldBecomeGuest(0, true, EModularOnlineErrorCategory::NotLoggedIn, EModularLoginStep::PlatformLogin));
-	TestFalse(TEXT("Nor a caller who did not ask for one"),
-		Probe->WouldBecomeGuest(1, false, EModularOnlineErrorCategory::NotLoggedIn, EModularLoginStep::PlatformLogin));
-
-	// And not at all where the platform has no such thing.
-	Probe->SetTraitTags(FGameplayTagContainer { });
-
-	TestFalse(TEXT("A platform without guests has none"),
-		Probe->WouldBecomeGuest(1, true, EModularOnlineErrorCategory::NotLoggedIn, EModularLoginStep::PlatformLogin));
 
 	return true;
 }
@@ -657,56 +630,6 @@ bool FModularUserSignedInOnlineTest::RunTest(const FString& /*Parameters*/)
 	// A guest plays on somebody else's account and has none of their own, whatever the roles hold.
 	User->bIsGuest = true;
 	TestFalse(TEXT("A guest has no account of their own"), User->IsSignedInOnline());
-
-	return true;
-}
-
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModularMergeMatchesTest, "ModularOnline.Match.MergeMatches", PoFigGames::Online::Tests::TestFlags)
-
-bool FModularMergeMatchesTest::RunTest(const FString& /*Parameters*/)
-{
-	// A game instance subsystem is declared within a game instance, so one has to exist to hold it even
-	// when nothing about it is initialised.
-	const auto Instance = NewObject<UGameInstance>(GetTransientPackage());
-	const auto Probe = NewObject<UModularMergeMatchesProbe>(Instance);
-	const auto CrossPlay = GetMutableDefault<UModularCrossPlaySettings>();
-	const auto Configured = CrossPlay->MatchLinkAttribute;
-
-	CrossPlay->MatchLinkAttribute = TEXT("LinkedMatchId");
-
-	FModularMatchInfo OnTheMatchRole;
-	OnTheMatchRole.Handle.Id = TEXT("match-1");
-
-	FModularMatchInfo TheSameGameOnThePlatform;
-	TheSameGameOnThePlatform.Handle.Id = TEXT("platform-1");
-	TheSameGameOnThePlatform.Attributes.Emplace(TEXT("LinkedMatchId"), TEXT("match-1"));
-
-	FModularMatchInfo SomebodyElse;
-	SomebodyElse.Handle.Id = TEXT("platform-2");
-
-	TArray<FModularMatchInfo> Found { OnTheMatchRole };
-	Probe->Merge(Found, { TheSameGameOnThePlatform, SomebodyElse }, 20);
-
-	// One game published twice is one line in a browser; the link attribute is the only thing that says so.
-	TestEqual(TEXT("The second publication of the same game is not listed again"), Found.Num(), 2);
-	TestEqual(TEXT("And the one that is added is the other host's"), Found[1].Handle.Id, FString(TEXT("platform-2")));
-
-	// Without the link nothing connects the two answers, and both are listed.
-	CrossPlay->MatchLinkAttribute = FName { };
-
-	TArray<FModularMatchInfo> Unlinked { OnTheMatchRole };
-	Probe->Merge(Unlinked, { TheSameGameOnThePlatform }, 20);
-
-	TestEqual(TEXT("With no link configured a game published twice is listed twice"), Unlinked.Num(), 2);
-
-	// What a search was asked for is what it answers with, however many roles it looked on.
-	TArray<FModularMatchInfo> Capped { OnTheMatchRole };
-	Probe->Merge(Capped, { TheSameGameOnThePlatform, SomebodyElse }, 1);
-
-	TestEqual(TEXT("A merge does not exceed the number of results asked for"), Capped.Num(), 1);
-
-	CrossPlay->MatchLinkAttribute = Configured;
 
 	return true;
 }
