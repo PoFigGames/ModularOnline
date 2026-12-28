@@ -114,7 +114,7 @@ struct FModularPresence
 	UPROPERTY(BlueprintReadOnly, Category = "ModularOnline")
 	FString RichPresence { };
 
-	/** True when their match would take somebody who asked to join right now. */
+	/** True when they are in a match that can be joined at all, if only by friends or by invitation. */
 	UPROPERTY(BlueprintReadOnly, Category = "ModularOnline")
 	bool bIsJoinable { false };
 

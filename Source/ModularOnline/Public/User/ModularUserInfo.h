@@ -89,7 +89,7 @@ public:
 	/** Debug line: index, system user, guest flag, state and the account of every role. */
 	MODULARONLINE_API FString ToDebugString() const;
 
-	/** Identity per role. Only the roles this player was actually signed in on are present. */
+	/** Identity per role. A role may have no account: after a sign out, or when only a privilege was recorded. */
 	MODULARONLINE_API FRoleData& FindOrAddRoleData(EModularOnlineRole Role);
 	MODULARONLINE_API const FRoleData* FindRoleData(EModularOnlineRole Role) const;
 

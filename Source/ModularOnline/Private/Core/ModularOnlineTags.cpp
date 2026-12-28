@@ -6,7 +6,7 @@ namespace ModularOnlineTags
 {
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_Auth, "Online.Feature.Auth", "Signing a local user in and out, and the account they are signed in with.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_Privileges, "Online.Feature.Privileges", "What the account is allowed to do: play, play online, chat, use user generated content, cross play.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_Connectivity, "Online.Feature.Connectivity", "Whether the backend is reachable right now. A provider without it is treated as always connected.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_Connectivity, "Online.Feature.Connectivity", "Whether the backend is reachable right now.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_UserInfo, "Online.Feature.UserInfo", "Names and avatars of accounts other than the local one.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_ExternalUI, "Online.Feature.ExternalUI", "The system overlay of the platform: its login screen, its friends list.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feature_Lobbies, "Online.Feature.Lobbies", "Player hosted groups the match can live in, which is how Steam and Epic Game Services carry a match.");

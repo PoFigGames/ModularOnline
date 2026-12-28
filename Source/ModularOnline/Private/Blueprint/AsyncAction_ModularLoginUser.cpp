@@ -16,8 +16,7 @@ UAsyncAction_ModularLoginUser* UAsyncAction_ModularLoginUser::LoginLocalUser(con
 	const auto World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
 	const auto GameInstance = World ? World->GetGameInstance() : nullptr;
 
-	// With no game instance MakeNode hands back a node already retired, not one waiting for an Activate
-	// that will never come.
+	// With no game instance MakeNode hands back a node already retired, and Activate answers NotSupported.
 	const auto Action = MakeNode<UAsyncAction_ModularLoginUser>(GameInstance);
 
 	Action->UserSubsystem = GameInstance ? GameInstance->GetSubsystem<UModularUserSubsystem>() : nullptr;

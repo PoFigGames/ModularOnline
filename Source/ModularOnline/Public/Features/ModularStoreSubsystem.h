@@ -22,7 +22,6 @@ DECLARE_DELEGATE_TwoParams(FModularCheckoutDelegate, const FString& /*Transactio
 /** How redeeming an entitlement ends. */
 DECLARE_DELEGATE_OneParam(FModularStoreOperationDelegate, const FModularOnlineResult& /*Result*/);
 
-/** A purchase went through, whoever started it. */
 /** The answer to a query this subsystem was asked for; what it fetched is in the cache. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FModularOffersQueriedEvent, const TArray<FModularStoreOffer>& /*Offers*/, const FModularOnlineResult& /*Result*/);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FModularOffersQueriedDynamic, const TArray<FModularStoreOffer>&, Offers, const FModularOnlineResult&, Result);
@@ -38,6 +37,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FModularCheckoutAnsweredDynamic, co
 DECLARE_MULTICAST_DELEGATE_OneParam(FModularRedeemAnsweredEvent, const FModularOnlineResult& /*Result*/);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FModularRedeemAnsweredDynamic, const FModularOnlineResult&, Result);
 
+/** A purchase went through, whoever started it. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FModularPurchaseCompletedEvent, const FModularAccountHandle& /*AccountId*/, const FString& /*TransactionId*/);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FModularPurchaseCompletedDynamic, const FModularAccountHandle&, AccountId, const FString&, TransactionId);
 
@@ -53,10 +53,10 @@ class UModularStoreSubsystem : public UModularFeatureSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Fired when a purchase completes, including one this game never started. */
+	/** Fired when a purchase completes, including one this game never started. Heard only after the first query or checkout. */
 	FModularPurchaseCompletedEvent OnPurchaseCompleted { };
 
-/** Fired when a query for offers finishes. */
+	/** Fired when a query for offers finishes. */
 	FModularOffersQueriedEvent OnOffersQueried { };
 
 	/** Fired when a query for entitlements finishes. */
@@ -140,7 +140,7 @@ protected:
 	/** The store reported a purchase. */
 	MODULARONLINE_API void HandlePurchaseCompleted(const UE::Online::FCommerceOnPurchaseComplete& EventParameters);
 
-	/** What Blueprint may ask of this subsystem. The answers arrive on the cached getters and the event. */
+	/** What Blueprint may ask of this subsystem. The answers arrive on the events above. */
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|Store", meta = (DisplayName = "Query Offers", AutoCreateRefTerm = "OfferIds"))
 	MODULARONLINE_API bool K2_QueryOffers(const TArray<FString>& OfferIds, int32 LocalPlayerIndex = 0) { return QueryOffers(LocalPlayerIndex, OfferIds); }
 

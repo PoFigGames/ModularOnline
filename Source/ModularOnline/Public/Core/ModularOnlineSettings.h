@@ -36,7 +36,7 @@ public:
 	/**
 	 * The role carrying the second publication while the policy asks for both.
 	 *
-	 * Set equal to the match role, hosting refuses rather than publishing twice in the same services.
+	 * Set equal to the match role, the second publication is skipped with an error in the log.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Providers")
 	EModularOnlineRole CompanionMatchRole { EModularOnlineRole::Platform };
@@ -130,7 +130,7 @@ public:
  *
  * @brief Whether one match is published on both roles at once.
  *
- * Left off, nothing here is read and a match has a single publication.
+ * Left off, a match has a single publication.
  */
 UCLASS(MinimalAPI, Config = Engine, DefaultConfig, meta = (DisplayName = "Modular Online - Cross Play"))
 class UModularCrossPlaySettings : public UDeveloperSettings

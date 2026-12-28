@@ -16,7 +16,7 @@ namespace UE::Online
 /** How a request for a ranked table ends. */
 DECLARE_DELEGATE_TwoParams(FModularLeaderboardDelegate, const TArray<FModularLeaderboardEntry>& /*Entries*/, const FModularOnlineResult& /*Result*/);
 
-/** The answer to a query this subsystem was asked for; what it fetched is in the cache. */
+/** The answer to a read this subsystem was asked for, with the lines it fetched; nothing keeps them afterwards. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FModularLeaderboardQueriedEvent, const TArray<FModularLeaderboardEntry>& /*Entries*/, const FModularOnlineResult& /*Result*/);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FModularLeaderboardQueriedDynamic, const TArray<FModularLeaderboardEntry>&, Entries, const FModularOnlineResult&, Result);
 
@@ -33,7 +33,7 @@ class UModularLeaderboardsSubsystem : public UModularFeatureSubsystem
 
 public:
 
-/** Fired when a query finishes, with what it fetched and how it ended. */
+	/** Fired when a query finishes, with what it fetched and how it ended. */
 	FModularLeaderboardQueriedEvent OnLeaderboardQueried { };
 
 	#pragma region UModularFeatureSubsystem
@@ -45,7 +45,7 @@ public:
 	/** The lines around the local player, which is what a results screen shows. */
 	MODULARONLINE_API virtual bool ReadAroundPlayer(int32 LocalPlayerIndex, const FString& BoardName, int32 Offset, int32 Limit, FModularLeaderboardDelegate OnComplete);
 
-	/** The lines around a place in the table, which is what a top ten is. */
+	/** The lines around a place in the table, which is what a top ten is. The place counts from zero, the Rank of a line from one. */
 	MODULARONLINE_API virtual bool ReadAroundRank(int32 LocalPlayerIndex, const FString& BoardName, int32 Rank, int32 Limit, FModularLeaderboardDelegate OnComplete);
 
 	/** The lines of named people, which is how a friends only board is built. */

@@ -22,7 +22,7 @@ public class ModularOnlineDeveloper : ModuleRules
 			]
 		);
 
-		// The descriptor builder and the serializer registry, which the account id test asks about.
+		// Iris, for the descriptor builder the account id test uses.
 		SetupIrisSupport(target);
 	}
 }

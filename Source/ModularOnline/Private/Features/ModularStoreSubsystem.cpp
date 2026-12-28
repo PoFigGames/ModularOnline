@@ -147,8 +147,8 @@ bool UModularStoreSubsystem::QueryOffers(const int32 LocalPlayerIndex, const TAr
 
 	EnsureListening();
 
-	// Asking for named offers and asking for the catalogue are two different calls, and both answer with
-	// ids rather than offers: the offers themselves are read back from the cache the query filled.
+	// Asking for named offers and asking for the catalogue are two different calls, and neither answers with
+	// offers: they are read back from the cache the query filled.
 	const auto AnswerFromCache = [this, LocalPlayerIndex, OnComplete](const UE::Online::FOnlineError* Error)
 	{
 		if (Error)
@@ -395,8 +395,7 @@ bool UModularStoreSubsystem::ShowStoreUI(const int32 LocalPlayerIndex)
 	UE::Online::FCommerceShowStoreUI::Params Params;
 	Params.LocalAccountId = Account;
 
-	// The answer is nobody's to wait for, but a refusal that nothing reports is a write that
-	// silently did not happen.
+	// Nobody waits for the answer, but a store that did not open has to leave a trace in the log.
 	Commerce->ShowStoreUI(MoveTemp(Params)).OnComplete(this, [this](const UE::Online::TOnlineResult<UE::Online::FCommerceShowStoreUI>& Result)
 	{
 		UE_CLOG(Result.IsError(), LogModularOnline, Warning, TEXT("The services refused to open the store: %s"), *Result.GetErrorValue().GetLogString());

@@ -171,7 +171,7 @@ protected:
 	/** The URL the host travels to once the services accepted the match. */
 	FString PendingTravelURL { };
 
-	/** Subscriptions to the lobby events of the role that carries matches. */
+	/** Subscriptions to the lobby and session events of both match roles. */
 	mutable TArray<UE::Online::FOnlineEventDelegateHandle> MatchEventHandles { };
 
 	/** True once the subscriptions above are in place. */
@@ -353,7 +353,7 @@ protected:
 	/** Travelling to a match failed, which leaves the player in the same place a lost connection does. */
 	MODULARONLINE_API void HandleTravelFailure(UWorld* World, ETravelFailure::Type FailureType, const FString& ErrorString);
 
-	/** Somebody left a session, which the services do not otherwise tell the game about. */
+	/** The local player left a session. */
 	MODULARONLINE_API void HandleSessionLeft(const UE::Online::FSessionLeft& EventParameters);
 
 	/** An invitation to a session, which arrives as an id the invitation itself has to be read from. */

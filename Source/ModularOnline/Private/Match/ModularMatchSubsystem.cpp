@@ -888,8 +888,8 @@ bool UModularMatchSubsystem::JoinMatch(const int32 LocalPlayerIndex, const FModu
 	SelectBackend();
 	BindMatchEvents();
 
-	// Being in a match again is what makes the next departure worth announcing. A host is never told it
-	// joined its own lobby, and a session backend announces no join at all, so it is said here.
+	// Being in a match again is what makes the next departure worth announcing. Said here because not every
+	// provider announces a join, and the join of a session is not listened to.
 	bDepartureAnnounced = false;
 
 	const auto JoinBackend = GetBackendForRole(Match.Role);
@@ -1326,8 +1326,8 @@ void UModularMatchSubsystem::BindMatchEvents()
 		{
 			Bound.Add(Role);
 
-			// Bound on first use for the same reason the contexts are built then: there is no world, and
-			// so no services instance of this game instance, while subsystems are being initialised.
+			// Not bound in Initialize: there is no world, and so no services instance of this game instance,
+			// while subsystems are being initialised.
 			bEventsBound = true;
 
 			// The role travels with all of them: whether a member is the local player is a question about
@@ -1511,7 +1511,7 @@ bool UModularMatchSubsystem::OwnsFailedConnection(const UWorld* World, const UNe
 
 	// A connection that failed before a world existed is reported with none, and its owner is found
 	// through the pending game of each context - which is how the engine finds it too
-	// (UnrealEngine.cpp:15318-15331, checked on 2026-09-15).
+	// (UEngine::HandleNetworkFailure_NotifyGameInstance, checked on 2026-12-28).
 	if (GEngine)
 	{
 		for (const auto& Context : GEngine->GetWorldContexts())

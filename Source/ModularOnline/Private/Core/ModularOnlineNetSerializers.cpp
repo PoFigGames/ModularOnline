@@ -42,8 +42,8 @@ namespace PoFigGames::Online::Private
 	 * @brief Replicates FUniqueNetIdRepl under Iris for Online Services account ids.
 	 *
 	 * The engine's serializer for the struct reads every id through GetV1() and dereferences null on an account id
-	 * (Engine/Private/GameFramework/UniqueNetIdReplNetSerializer.cpp:255 and :431; the same in ue5-main and ue6-main on
-	 * 2026-09-24). An account id travels as its provider and that provider's replication data, and is accepted only if
+	 * (Quantize and Validate in UniqueNetIdReplNetSerializer.cpp, checked on 2026-12-28; the same in ue5-main and ue6-main
+	 * on 2026-09-24). An account id travels as its provider and that provider's replication data, and is accepted only if
 	 * a provider here reads it and writes it back byte for byte. Online Subsystem ids are not replicated. To be dropped
 	 * the day the engine serializer learns account ids.
 	 */

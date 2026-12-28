@@ -55,7 +55,7 @@ namespace PoFigGames::Online
 		/** The role this instance was created for. */
 		EModularOnlineRole Role { EModularOnlineRole::Default };
 
-		/** The services instance, bound to one world. */
+		/** The services instance. In the editor it belongs to one play world. */
 		UE::Online::IOnlineServicesPtr Services { nullptr };
 
 		/** What the instance implements, filled by RefreshFeatures. */

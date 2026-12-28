@@ -104,7 +104,7 @@ public:
 	/** Asks the services again whether a player may do something, and updates the cached answer. */
 	MODULARONLINE_API virtual void QueryPrivilege(const UModularUserInfo* User, EModularOnlinePrivilege Privilege, EModularOnlineRole Role = EModularOnlineRole::Default);
 
-	/** The player at a local index, or null when nobody has signed in there. */
+	/** The player at a local index, signed in or not, or null when nobody ever asked to sign in there. */
 	MODULARONLINE_API const UModularUserInfo* GetUserForLocalPlayerIndex(int32 LocalPlayerIndex) const;
 
 	/** The player behind a system user, ignoring guests, or null. */
@@ -219,7 +219,7 @@ protected:
 	/** Whether this handler is on the viewport, which is not the same as having wrapped one of the game's. */
 	bool bInputHandlerInstalled { false };
 
-	/** Keys that sign in whoever pressed them. */
+	/** Keys that sign in the player already holding the controller. */
 	TArray<FKey> LoginKeysForAnyUser { };
 
 	/** Keys that sign in a new local player. */
@@ -269,10 +269,10 @@ protected:
 	/** The same, for a step that answered asynchronously: records the result and carries the login on. */
 	MODULARONLINE_API void CompleteStep(const TSharedRef<FLoginRequest>& Request, const FModularOnlineResult& Result);
 
-	/** Puts the login screen of the platform in front of the player. Returns true when one appeared. */
+	/** Asks the platform to show its login screen. Returns true when the request was sent. */
 	MODULARONLINE_API bool StartLoginUI(const TSharedRef<FLoginRequest>& Request, EModularOnlineRole Role);
 
-	/** The role a backend login and the privilege check are addressed to. */
+	/** The role a backend sign in counts under: Service when the backend is a provider of its own, Default otherwise. */
 	MODULARONLINE_API EModularOnlineRole GetServiceRole() const;
 
 	/** Whether this player may fall back to being a guest after the platform refused them. */
@@ -349,7 +349,7 @@ protected:
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|User", meta = (DisplayName = "Query User Privilege"))
 	MODULARONLINE_API void K2_QueryPrivilege(EModularOnlinePrivilege Privilege, int32 LocalPlayerIndex = 0, EModularOnlineRole Role = EModularOnlineRole::Default);
 
-	/** Signs a local player out, for a graph that cannot pass a completion delegate. */
+	/** Signs a local player out, of the services as well as of the game. */
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|User", meta = (DisplayName = "Log Out Local User"))
 	MODULARONLINE_API bool K2_LogoutLocalUser(int32 LocalPlayerIndex) { return LogoutLocalUser(LocalPlayerIndex); }
 

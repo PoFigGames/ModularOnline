@@ -36,8 +36,9 @@ public:
 
 	/**
 	 * The services filling a role, with the fallbacks applied: a project with one provider gets that
-	 * provider for every role. Null only when no provider answered at all, which is a legitimate state -
-	 * an offline build, a commandlet, a platform with nothing configured - and not a failure to assert on.
+	 * provider for every role. Null when no provider answered at all, which is a legitimate state - an
+	 * offline build, a commandlet, a platform with nothing configured - and for the service role when the
+	 * provider configured for it did not answer.
 	 */
 	MODULARONLINE_API const PoFigGames::Online::FModularOnlineContext* GetContext(EModularOnlineRole Role = EModularOnlineRole::Default) const;
 
@@ -79,7 +80,7 @@ public:
 	MODULARONLINE_API void RefreshCapabilities();
 #endif
 
-	/** One line per role: provider and component count. Debug aid, also used by the console commands. */
+	/** The provider of every role and the components it implements. Debug aid, also used by the console commands. */
 	MODULARONLINE_API FString DescribeCapabilities() const;
 
 protected:
@@ -87,7 +88,7 @@ protected:
 	/** Contexts that were actually created. A role missing from here falls back to Default. */
 	mutable TMap<EModularOnlineRole, TSharedPtr<PoFigGames::Online::FModularOnlineContext>> Contexts { };
 
-	/** The world the contexts were built for, so that a different one rebuilds them. */
+	/** The services instance the contexts were built for; a different one rebuilds them. None outside the editor. */
 	mutable FName BoundInstanceName { };
 
 	/** The world the name above was answered for; the same world cannot have a different one. */

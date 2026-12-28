@@ -38,10 +38,10 @@ class UModularStatsSubsystem : public UModularFeatureSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Fired when the services record new numbers, whoever caused it. */
+	/** Fired when the services record new numbers, whoever caused it. Heard only after the first query. */
 	FModularStatsUpdatedEvent OnStatsUpdated { };
 
-/** Fired when a query finishes, with what it fetched and how it ended. */
+	/** Fired when a query finishes, with what it fetched and how it ended. */
 	FModularStatsQueriedEvent OnStatsQueried { };
 
 	#pragma region UModularFeatureSubsystem
@@ -54,7 +54,7 @@ public:
 	/** Sends new numbers for the local player. */
 	MODULARONLINE_API virtual bool UpdateStats(int32 LocalPlayerIndex, const TMap<FString, FModularStatValue>& Stats);
 
-	/** Asks the services for somebody's numbers; an unset account asks about the local player, an empty list of names asks for all stats. */
+	/** Asks the services for somebody's numbers; an unset account asks about the local player. Only the stats named are answered. */
 	MODULARONLINE_API virtual bool QueryStats(int32 LocalPlayerIndex, const FModularAccountHandle& TargetAccountId, const TArray<FString>& StatNames, FModularStatsDelegate OnComplete = FModularStatsDelegate { });
 
 	/** What the services last said about somebody, without asking again; an unset account asks about the local player. */

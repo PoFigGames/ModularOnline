@@ -96,8 +96,6 @@ namespace PoFigGames::Online
 					Attributes.Emplace(ConfiguredSettings->MatchMapAttribute, Settings.MapDisplayName);
 				}
 
-				// The one attribute a provider is asked to search on, and the only way a browser can tell
-				// how full a match is before joining it.
 				if (!ConfiguredSettings->MatchNameAttribute.IsNone() && !Settings.Name.IsEmpty())
 				{
 					Attributes.Emplace(ConfiguredSettings->MatchNameAttribute, Settings.Name);

@@ -37,10 +37,10 @@ class UModularAchievementsSubsystem : public UModularFeatureSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Fired when the services say an achievement was earned, however it was earned. */
+	/** Fired when the services say an achievement was earned, however it was earned. Heard only after the first query. */
 	FModularAchievementsUnlockedEvent OnAchievementsUnlocked { };
 
-/** Fired when a query finishes, with what it fetched and how it ended. */
+	/** Fired when a query finishes, with what it fetched and how it ended. */
 	FModularAchievementsQueriedEvent OnAchievementsQueried { };
 
 	#pragma region UModularFeatureSubsystem

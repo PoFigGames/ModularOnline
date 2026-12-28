@@ -311,7 +311,7 @@ void UModularUserSubsystem::BindServiceEvents()
 
 	// A handle taken from the previous services listens to services that are gone. The instance name is
 	// how a new world is recognised, and outside the editor GetServicesInstanceName answers nothing at all
-	// (checked against 5.8.3 on 2026-09-15).
+	// (checked against 5.9.1 on 2026-12-28).
 	if (const auto Instance = Online->GetBoundInstanceName(); Instance != BoundToInstance || !bInstanceKnown)
 	{
 		BoundToInstance = Instance;
@@ -1062,7 +1062,7 @@ bool UModularUserSubsystem::RunServiceLogin(const TSharedRef<FLoginRequest>& Req
 EModularOnlinePrivilegeResult UModularUserSubsystem::AnswerUnaskedPrivilege(const EModularOnlinePrivilege Privilege) const
 {
 	// A platform that says it gates players and cannot be asked is a configuration that cannot be honoured.
-	// Elsewhere a provider that gates nobody grants; Steam had no privileges component on 2026-09-15.
+	// Elsewhere a provider that gates nobody grants.
 	if (HasTrait(ModularUserTags::Trait_RequiresPrivilegeCheck.GetTag()))
 	{
 		UE_LOG(LogModularOnline, Error, TEXT("This platform requires a privilege check and its provider has no privileges component; %s cannot be answered."),

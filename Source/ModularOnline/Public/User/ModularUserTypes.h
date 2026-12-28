@@ -94,7 +94,7 @@ enum class EModularOnlinePrivilegeResult : uint8
 UENUM(BlueprintType)
 enum class EModularUserState : uint8
 {
-	/** Nothing has been attempted for this player yet. */
+	/** Nobody is signed in: nothing was attempted, or they cancelled or signed out. */
 	Unknown,
 
 	/** A login is running. */
@@ -106,7 +106,7 @@ enum class EModularUserState : uint8
 	/** Signed in on the publisher backend as well, which only a project that has one ever reaches. */
 	LoggedInOnline,
 
-	/** The login was attempted and failed. The player has to do something before trying again. */
+	/** The login failed, or the services signed the player out. The player has to do something before trying again. */
 	LoginFailed
 };
 
@@ -125,7 +125,7 @@ enum class EModularLoginStep : uint8
 	/** Carry the platform identity over to the backend, so the player signs in once rather than twice. */
 	TransferAuth,
 
-	/** Sign in to the backend, either with the carried identity or on its own. */
+	/** Sign in to the backend on its own, when the platform identity was not carried over. */
 	ServiceLogin,
 
 	/** Ask the services whether this account may do what the caller asked for. */
@@ -177,7 +177,7 @@ struct FModularLoginParams
 	UPROPERTY(BlueprintReadOnly, Category = "ModularOnline")
 	FInputDeviceId InputDevice { };
 
-	/** How far the login has to get: CanPlay stops at the machine, CanPlayOnline goes to the backend. */
+	/** What the login has to allow. With CanPlay a backend sign in is tried but may fail; anything online requires it. */
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "ModularOnline")
 	EModularOnlinePrivilege RequestedPrivilege { EModularOnlinePrivilege::CanPlay };
 

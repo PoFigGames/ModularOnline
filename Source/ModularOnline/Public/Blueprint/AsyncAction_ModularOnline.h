@@ -12,7 +12,7 @@ class UGameInstance;
 class UModularOnlineSubsystem;
 
 
-/** How every asynchronous node of this plugin answers: one result, on one of three pins. */
+/** How a node whose whole answer is one result reports it, on one of three pins. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FModularOnlineActionCompleted, const FModularOnlineResult&, Result);
 
 

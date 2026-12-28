@@ -61,7 +61,7 @@ FString FModularMatchSettings::ConstructTravelURL() const
 	{
 		if (Argument.Key.IsEmpty())
 		{
-			// An argument with no name is not one, and a bare "?" in a travel URL is a parse error.
+			// An argument with no name would only add an empty option to the URL.
 		}
 		else if (Argument.Value.IsEmpty())
 		{

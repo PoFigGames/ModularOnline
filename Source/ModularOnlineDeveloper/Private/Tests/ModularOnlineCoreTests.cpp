@@ -191,8 +191,7 @@ bool FModularOnlineContextTest::RunTest(const FString& /*Parameters*/)
 {
 	using namespace PoFigGames::Online;
 
-	// What the type itself guarantees, asserted on every machine: an offline build and a commandlet both
-	// reach this state, and it has to be survivable rather than merely untested here.
+	// What the type itself guarantees, asserted on every machine.
 	const FModularOnlineContext Nothing { EModularOnlineRole::Default, nullptr };
 
 	TestFalse(TEXT("A context without services is not valid"), Nothing.IsValid());
@@ -268,7 +267,7 @@ bool FModularOnlinePrivilegeTest::RunTest(const FString& /*Parameters*/)
 		FModularPrivilegeConversions::FromOnlineServices(EUserPrivileges::CanCommunicateViaTextOnline, EPrivilegeResults::ChatRestriction),
 		EModularOnlinePrivilegeResult::AccountUseRestricted);
 
-	// Signing out is the one the player can act on even when the platform also complains about the patch.
+	// Signing in is the one the player can act on even when the platform also complains about the patch.
 	TestEqual(TEXT("Several failures at once report the one the player can act on first"),
 		FModularPrivilegeConversions::FromOnlineServices(EUserPrivileges::CanPlayOnline, EPrivilegeResults::UserNotLoggedIn | EPrivilegeResults::RequiredPatchAvailable),
 		EModularOnlinePrivilegeResult::NotLoggedIn);
@@ -717,8 +716,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FModularPresenceWithoutServicesTest, "ModularOn
 
 bool FModularPresenceWithoutServicesTest::RunTest(const FString& /*Parameters*/)
 {
-	// A subsystem with no game instance behind it has no services either, which is the state a commandlet
-	// and an offline build are in. Publishing has to answer false rather than reach through a null.
+	// A game instance that was never initialised has no online subsystem, and so no services, as in a
+	// commandlet and an offline build. Publishing has to answer false rather than reach through a null.
 	const auto Instance = NewObject<UGameInstance>(GetTransientPackage());
 	const auto Presence = NewObject<UModularPresenceSubsystem>(Instance);
 	const auto State = FGameplayTag::RequestGameplayTag(TEXT("Online.Feature.Presence"));

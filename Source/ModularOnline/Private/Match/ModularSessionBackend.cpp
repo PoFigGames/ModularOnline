@@ -361,9 +361,9 @@ namespace PoFigGames::Online
 
 	void FModularSessionBackend::KickMember(const FModularMatchContext& Context, const UE::Online::FAccountId& TargetAccount, FModularMatchOperationDelegate OnComplete)
 	{
-		// ISessions declared no way to remove somebody else when it was checked on 2026-09-15: a session is
-		// a record, not a room, and who is in it is decided by the server that owns it. A game that needs
-		// this kicks the player off the server, and the record follows.
+		// RemoveSessionMember takes a target account, but no implementation in the engine reads it and each
+		// removes the caller (checked on 2026-12-28 against UE 5.9.1). A game that needs this kicks the player
+		// off the server, and the record follows.
 		OnComplete.ExecuteIfBound(FModularOnlineResult::NotSupported(ModularOnlineTags::Feature_Sessions));
 	}
 

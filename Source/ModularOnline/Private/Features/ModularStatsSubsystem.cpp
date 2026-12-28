@@ -204,7 +204,7 @@ bool UModularStatsSubsystem::GetCachedStats(const int32 LocalPlayerIndex, const 
 	}
 
 	// The whole cache, for every player: FGetCachedStats::Params carries no fields to narrow it with
-	// (Engine 5.8.3, Online/Stats.h:124, checked on 2026-09-13).
+	// (Engine 5.9.1, Online/Stats.h, checked on 2026-12-28).
 	const auto Cached = StatsInterface->GetCachedStats({ });
 	if (!Cached.IsOk())
 	{
