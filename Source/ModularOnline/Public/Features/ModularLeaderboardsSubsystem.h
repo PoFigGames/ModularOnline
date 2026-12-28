@@ -45,7 +45,7 @@ public:
 	/** The lines around the local player, which is what a results screen shows. */
 	MODULARONLINE_API virtual bool ReadAroundPlayer(int32 LocalPlayerIndex, const FString& BoardName, int32 Offset, int32 Limit, FModularLeaderboardDelegate OnComplete);
 
-	/** The lines around a place in the table, which is what a top ten is. The place counts from zero, the Rank of a line from one. */
+	/** The lines around a place in the table, which is what a top ten is. The place counts from one, as the Rank of a line does. */
 	MODULARONLINE_API virtual bool ReadAroundRank(int32 LocalPlayerIndex, const FString& BoardName, int32 Rank, int32 Limit, FModularLeaderboardDelegate OnComplete);
 
 	/** The lines of named people, which is how a friends only board is built. */
@@ -71,7 +71,7 @@ protected:
 	}
 
 	UFUNCTION(BlueprintCallable, Category = "ModularOnline|Leaderboards", meta = (DisplayName = "Read Around Rank"))
-	MODULARONLINE_API bool K2_ReadAroundRank(const FString& BoardName, int32 Rank = 0, int32 Limit = 10, int32 LocalPlayerIndex = 0)
+	MODULARONLINE_API bool K2_ReadAroundRank(const FString& BoardName, int32 Rank = 1, int32 Limit = 10, int32 LocalPlayerIndex = 0)
 	{
 		return ReadAroundRank(LocalPlayerIndex, BoardName, Rank, Limit, FModularLeaderboardDelegate { });
 	}

@@ -108,7 +108,8 @@ bool UModularLeaderboardsSubsystem::ReadAroundRank(const int32 LocalPlayerIndex,
 
 	UE::Online::FReadEntriesAroundRank::Params Params;
 	Params.LocalAccountId = Account;
-	Params.Rank = static_cast<uint32>(FMath::Max(0, Rank));
+	// The services take the index of a row, and a place is what the lines themselves carry (Leaderboards.h, checked on 2026-12-28).
+	Params.Rank = static_cast<uint32>(FMath::Max(1, Rank) - 1);
 	Params.Limit = static_cast<uint32>(FMath::Max(1, Limit));
 	Params.BoardName = BoardName;
 

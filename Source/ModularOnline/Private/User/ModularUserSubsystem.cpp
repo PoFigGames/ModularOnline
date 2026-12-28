@@ -373,7 +373,8 @@ void UModularUserSubsystem::HandleLoginStatusChanged(const UE::Online::FAuthLogi
 		return;
 	}
 
-	if (Role == GetServiceRole() && HasSeparateServiceProvider())
+	// Events arrive under the role that serves them, which for a backend that is also the default provider is Default.
+	if (const auto Online = GetOnline(); HasSeparateServiceProvider() && Online->ResolveRole(GetServiceRole()) == Role)
 	{
 		SetUserState(User, EModularUserState::LoggedInLocally);
 	}
@@ -579,7 +580,7 @@ bool UModularUserSubsystem::CancelLogin(const int32 LocalPlayerIndex)
 			Request->bCancelled = true;
 
 			// The steps that already finished stand; what was in flight is simply no longer waited for.
-			const auto RemainingAccount = User->GetAccountId();
+			const auto RemainingAccount = User->GetAccountId(EModularOnlineRole::Platform);
 			SetUserState(User, RemainingAccount.IsValid() ? EModularUserState::LoggedInLocally : EModularUserState::Unknown);
 
 			ActiveLogins.RemoveAt(Index);
@@ -1402,7 +1403,7 @@ bool UModularUserSubsystem::HandleLoginKeyInput(FInputKeyEventArgs& EventArgs)
 		}
 
 		Params.LocalPlayerIndex = FreeIndex;
-		Params.bAllowGuest = LoginKeyParams.bAllowGuest;
+		Params.bAllowGuest = LoginKeyParams.bAllowGuest && FreeIndex != 0;
 
 		return LoginLocalUser(Params);
 	}

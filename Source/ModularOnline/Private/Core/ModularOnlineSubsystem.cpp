@@ -251,9 +251,13 @@ void UModularOnlineSubsystem::CreateContexts() const
 
 	if (const auto ConfiguredService = GetConfiguredServiceProvider(); ConfiguredService != UE::Online::EOnlineServices::None)
 	{
-		if (const auto ServiceServices = UE::Online::GetServices(World, ConfiguredService); ServiceServices.IsValid() && ServiceServices != DefaultServices)
+		if (const auto ServiceServices = UE::Online::GetServices(World, ConfiguredService); ServiceServices.IsValid())
 		{
-			Contexts.Add(EModularOnlineRole::Service, MakeShared<FModularOnlineContext>(EModularOnlineRole::Service, ServiceServices));
+			// Naming the default provider is no mistake: the role is then served by the default context.
+			if (ServiceServices != DefaultServices)
+			{
+				Contexts.Add(EModularOnlineRole::Service, MakeShared<FModularOnlineContext>(EModularOnlineRole::Service, ServiceServices));
+			}
 		}
 		else
 		{

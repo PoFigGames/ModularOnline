@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/NetConnection.h"
 #include "Engine/NetDriver.h"
 #include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
@@ -119,6 +120,43 @@ namespace PoFigGames::Online::Private
 		}
 
 		return EModularMatchLeaveReason::Left;
+	}
+
+	/**
+	 * What a failed connection to a match means to the player (engine behaviour checked on 2026-12-28).
+	 *
+	 * A kick is not among the answers: the engine kicks by destroying the controller, which reads here as a lost connection.
+	 */
+	static EModularMatchLeaveReason FromNetworkFailure(const UNetDriver& NetDriver, const ENetworkFailure::Type FailureType,
+		const FString& ErrorString)
+	{
+		auto Reason = EModularMatchLeaveReason::Disconnected;
+
+		if (FailureType == ENetworkFailure::OutdatedClient || FailureType == ENetworkFailure::OutdatedServer)
+		{
+			Reason = EModularMatchLeaveReason::Refused;
+		}
+		else if (FailureType == ENetworkFailure::PendingConnectionFailure)
+		{
+			// Before the map is loaded one failure stands for both. It carries what the server said, or this text of
+			// UPendingNetGame::Tick where the connection broke without a word.
+			const auto ConnectionBroke = FText::AsLocalizable_Advanced(TEXT("Engine"), TEXT("ConnectionFailed"),
+				TEXT("Your connection to the host has been lost."));
+
+			if (ErrorString != ConnectionBroke.ToString())
+			{
+				Reason = EModularMatchLeaveReason::Refused;
+			}
+		}
+		else if (FailureType == ENetworkFailure::FailureReceived)
+		{
+			// Once the map is loaded: a login turned down there, or a host closing the match under a player already in it.
+			const bool bWasInMatch { NetDriver.ServerConnection && NetDriver.ServerConnection->PlayerController };
+
+			Reason = bWasInMatch ? EModularMatchLeaveReason::Closed : EModularMatchLeaveReason::Refused;
+		}
+
+		return Reason;
 	}
 }
 
@@ -326,10 +364,15 @@ void UModularMatchSubsystem::SelectBackend() const
 	}
 
 	// Two publications in the same services would be the same match advertised twice to the same people.
-	// Saying so is better than silently doing it, because the setting was meant to name a second place.
-	if (GetCompanionMatchRole() == GetMatchRole())
+	// Saying so is better than silently doing it, because the setting was meant to name a second place. The
+	// services are compared as well as the names: with one provider both roles are served by it.
+	const auto MatchContext = Online->GetContext(GetMatchRole());
+	const auto CompanionContext = Online->GetContext(GetCompanionMatchRole());
+
+	if (GetCompanionMatchRole() == GetMatchRole()
+		|| (MatchContext && CompanionContext && MatchContext->GetServices() == CompanionContext->GetServices()))
 	{
-		UE_LOG(LogModularOnline, Error, TEXT("Cross play asks for two publications, but the companion role is the same role that carries matches. The second publication is skipped."));
+		UE_LOG(LogModularOnline, Error, TEXT("Cross play asks for two publications, but the companion role is served by the same services that carry matches. The second publication is skipped."));
 
 		return;
 	}
@@ -399,8 +442,10 @@ bool UModularMatchSubsystem::CanHostOnlineMatches() const
 
 	const auto Settings = GetDefault<UModularMatchBackendSettings>();
 
-	// A lobby is published under a schema the project names; a project that names none has nothing to publish one as.
-	return Backend.IsValid() && (Settings->MatchBackend != EModularMatchBackendKind::Lobbies || !Settings->LobbySchemaId.IsEmpty());
+	// A match is published under a schema the project names; a project that names none has nothing to publish one as.
+	const auto& SchemaId = Settings->MatchBackend == EModularMatchBackendKind::Sessions ? Settings->SessionSchemaId : Settings->LobbySchemaId;
+
+	return Backend.IsValid() && !SchemaId.IsEmpty();
 }
 
 bool UModularMatchSubsystem::BuildContext(const int32 LocalPlayerIndex, const EModularOnlineRole Role, FModularMatchContext& OutContext) const
@@ -1538,11 +1583,7 @@ void UModularMatchSubsystem::HandleNetworkFailure(UWorld* World, UNetDriver* Net
 		return;
 	}
 
-	// FailureReceived is the server sending NMT_Failure - a refused login, a wrong password, a full server
-	// - and not a kick: the engine kicks by destroying the controller, which reads here as a lost one.
-	const auto Reason = FailureType == ENetworkFailure::FailureReceived
-		? EModularMatchLeaveReason::Refused
-		: EModularMatchLeaveReason::Disconnected;
+	const auto Reason = PoFigGames::Online::Private::FromNetworkFailure(*NetDriver, FailureType, ErrorString);
 
 	UE_LOG(LogModularOnline, Log, TEXT("The connection to the match failed (%s): %s"), ENetworkFailure::ToString(FailureType), *ErrorString);
 

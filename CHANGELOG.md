@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is below
 1.0 the API is not stable and nothing is deprecated before it changes.
 
+## [Unreleased]
+
+### Changed
+
+- **`ReadAroundRank` counts places from one**, as the lines it returns do. It used to take the first place as zero, so
+  a call which passed `0` for a top ten now passes `1`; `0` still answers from the first place.
+- `CanHostOnlineMatches` also answers no while matches are sessions and the project has named no session schema.
+
+### Fixed
+
+- The first player signing in by a key on an unclaimed controller is no longer refused where guests are allowed.
+- Cancelling a login keeps the platform account that had already signed in, also where the backend is another provider.
+- Naming the default provider as `ServiceProvider` is served by it rather than refused as a provider that did not
+  answer, and signing out of such a backend leaves the player signed in to the platform.
+- A host closing the match is told to the players in it as `Closed` rather than `Refused`.
+- A host turning a player down before its map is loaded, being full or of another version, is told as `Refused` rather
+  than `Disconnected`.
+- With one provider behind both roles, `BothRoles` publishes a match once rather than twice in the same place.
+
 ## [0.2]
 
 A match can be opened in the world the game already runs.

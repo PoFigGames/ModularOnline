@@ -36,7 +36,7 @@ public:
 	/**
 	 * The role carrying the second publication while the policy asks for both.
 	 *
-	 * Set equal to the match role, the second publication is skipped with an error in the log.
+	 * Set equal to the match role, or served by the same provider, the second publication is skipped with an error in the log.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Providers")
 	EModularOnlineRole CompanionMatchRole { EModularOnlineRole::Platform };
