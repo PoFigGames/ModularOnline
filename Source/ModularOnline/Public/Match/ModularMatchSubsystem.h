@@ -14,6 +14,7 @@
 class UModularOnlineSubsystem;
 class UModularUserInfo;
 class UModularUserSubsystem;
+class UNetDriver;
 
 namespace UE::Online
 {

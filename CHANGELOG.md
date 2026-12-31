@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Whi
 - With one provider behind both roles, `BothRoles` publishes a match once rather than twice in the same place.
 - The automation tests no longer put classes of their own in place of the user and match subsystems in a build with the
   developer module.
+- The plugin compiles in a project that builds without a shared precompiled header.
 
 ## [0.2]
 
